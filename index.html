@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Valuador de Activos — Arq. Alvaro Chapa Villarreal</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --bg:#F5F4F0;--surface:#FFF;--border:#E2E0D8;--border2:#CECCC2;
+  --text1:#1A1916;--text2:#5A5850;--text3:#9A9890;
+  --accent:#1F3864;--accent2:#2E5599;--accent3:#4A78CC;
+  --success:#2A7A4B;--suc-bg:#EAF4EE;
+  --warn:#854F0B;--warn-bg:#FDF3E3;
+  --danger:#A32D2D;--dan-bg:#FCEBEB;
+  --info-bg:#EEF3FB;
+  --radius:12px;--radius-sm:8px;
+  --shadow:0 2px 12px rgba(0,0,0,0.06);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text1);min-height:100vh;padding-bottom:48px;}
+
+.app-header{background:var(--accent);padding:18px 20px 14px;position:sticky;top:0;z-index:100;}
+.header-inner{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:12px;}
+.avatar{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center;font-family:'DM Serif Display',serif;font-size:16px;color:#fff;flex-shrink:0;border:1.5px solid rgba(255,255,255,0.22);}
+.header-name{font-size:14px;font-weight:600;color:#fff;line-height:1.2;}
+.header-sub{font-size:11px;color:rgba(255,255,255,0.65);margin-top:2px;}
+.header-badge{margin-left:auto;font-size:10px;font-weight:500;background:rgba(255,255,255,0.14);color:rgba(255,255,255,0.85);padding:3px 10px;border-radius:20px;white-space:nowrap;}
+
+.main{max-width:640px;margin:0 auto;padding:14px 13px 0;}
+.card{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);margin-bottom:11px;box-shadow:var(--shadow);overflow:hidden;}
+.card-head{padding:11px 15px 0;font-size:10px;font-weight:600;letter-spacing:0.07em;text-transform:uppercase;color:var(--text3);}
+.card-body{padding:11px 15px 15px;}
+
+.tipo-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px;}
+.tipo-btn{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:12px 8px;cursor:pointer;text-align:center;transition:all 0.15s;}
+.tipo-btn.active{border:2px solid var(--accent2);background:var(--surface);}
+.tipo-icon{font-size:22px;margin-bottom:5px;}
+.tipo-label{font-size:12px;font-weight:600;color:var(--text1);margin-bottom:1px;}
+.tipo-sub{font-size:10px;color:var(--text3);}
+
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+.field{margin-bottom:11px;}.field:last-child{margin-bottom:0;}
+label{display:block;font-size:12px;color:var(--text2);margin-bottom:4px;font-weight:500;}
+input[type=text],input[type=number],select,textarea{width:100%;padding:9px 11px;border:1px solid var(--border2);border-radius:var(--radius-sm);background:var(--bg);color:var(--text1);font-family:'DM Sans',sans-serif;font-size:13px;outline:none;transition:border-color 0.15s;}
+input:focus,select:focus,textarea:focus{border-color:var(--accent3);}
+select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235A5850' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;padding-right:30px;}
+
+.tabs{display:flex;gap:5px;padding:11px 15px 0;overflow-x:auto;scrollbar-width:none;}
+.tabs::-webkit-scrollbar{display:none;}
+.tab{font-size:12px;font-weight:500;padding:5px 13px;border:1px solid var(--border2);border-radius:20px;cursor:pointer;white-space:nowrap;color:var(--text2);background:var(--surface);flex-shrink:0;}
+.tab.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+.panel{display:none;}.panel.active{display:block;}
+
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
+.metric{background:var(--bg);border-radius:var(--radius-sm);border:1px solid var(--border);padding:10px 12px;}
+.metric-lbl{font-size:10px;color:var(--text3);margin-bottom:3px;font-weight:500;text-transform:uppercase;letter-spacing:0.04em;}
+.metric-val{font-size:17px;font-weight:600;color:var(--text1);}
+.total-box{background:var(--info-bg);border:1.5px solid var(--accent2);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;}
+.total-lbl{font-size:10px;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:3px;}
+.total-val{font-size:22px;font-weight:700;color:var(--accent);font-family:'DM Serif Display',serif;}
+
+.dep-bar{margin:4px 0 10px;}
+.dep-track{height:8px;background:var(--bg);border-radius:4px;border:1px solid var(--border);overflow:hidden;}
+.dep-fill{height:100%;border-radius:4px;transition:width 0.4s;}
+
+.factor-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px;}
+.factor-row:last-child{border-bottom:none;}
+.factor-lbl{color:var(--text2);}
+.badge{font-size:11px;padding:2px 9px;border-radius:var(--radius-sm);font-weight:500;}
+.badge-pos{background:var(--suc-bg);color:var(--success);}
+.badge-neg{background:var(--dan-bg);color:var(--danger);}
+.badge-neu{background:var(--bg);color:var(--text2);border:1px solid var(--border);}
+.badge-warn{background:var(--warn-bg);color:var(--warn);}
+
+.inv-item{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;transition:border-color 0.15s;}
+.inv-item:hover{border-color:var(--border2);}
+.inv-nombre{font-size:13px;font-weight:600;color:var(--text1);margin-bottom:2px;}
+.inv-sub{font-size:11px;color:var(--text2);}
+.inv-val{font-size:14px;font-weight:600;color:var(--accent2);text-align:right;}
+.inv-dep{font-size:10px;color:var(--text3);}
+.inv-del{font-size:11px;color:var(--danger);cursor:pointer;padding:4px 8px;background:var(--dan-bg);border-radius:var(--radius-sm);margin-left:8px;flex-shrink:0;}
+
+.resumen-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);}
+.resumen-row:last-child{border-bottom:none;}
+.resumen-cat{font-size:13px;font-weight:600;}
+.resumen-sub{font-size:11px;color:var(--text3);}
+
+.btn-primary{background:var(--accent);color:#fff;border:none;border-radius:var(--radius-sm);padding:10px 18px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:opacity 0.15s;width:100%;margin-top:8px;}
+.btn-primary:active{opacity:0.85;}
+.btn-success{background:var(--success);color:#fff;border:none;border-radius:var(--radius-sm);padding:10px 18px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;width:100%;margin-top:6px;}
+.btn-pdf{width:100%;background:var(--accent);color:#fff;border:none;border-radius:var(--radius-sm);padding:13px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity 0.15s;margin-top:4px;box-shadow:0 4px 14px rgba(31,56,100,0.22);}
+.btn-pdf:active{opacity:0.85;}
+
+.note{font-size:11px;color:var(--text3);line-height:1.6;margin-top:8px;}
+.empty{text-align:center;padding:30px;color:var(--text3);font-size:13px;}
+.divider{height:1px;background:var(--border);margin:12px 0;}
+.app-footer{text-align:center;font-size:11px;color:var(--text3);margin-top:18px;padding:0 13px;}
+
+@media(max-width:380px){.row2{grid-template-columns:1fr;}.metrics{grid-template-columns:1fr;}.tipo-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="header-inner">
+    <div class="avatar">AC</div>
+    <div>
+      <div class="header-name">Arq. Alvaro Chapa Villarreal</div>
+      <div class="header-sub">📱 WhatsApp 81 2289 4100</div>
+    </div>
+    <div class="header-badge">Activos NL 2025</div>
+  </div>
+</header>
+
+<main class="main">
+
+<div class="card">
+  <div class="tabs">
+    <div class="tab active" onclick="showTab('valuador',this)">Valuador</div>
+    <div class="tab" onclick="showTab('inventario',this)">Inventario</div>
+    <div class="tab" onclick="showTab('resumen',this)">Resumen</div>
+    <div class="tab" onclick="showTab('empresa',this)">Empresa</div>
+  </div>
+
+  <!-- VALUADOR -->
+  <div id="panel-valuador" class="panel active card-body">
+    <p style="font-size:10px;font-weight:600;letter-spacing:0.07em;text-transform:uppercase;color:var(--text3);margin-bottom:10px;">Tipo de activo</p>
+    <div class="tipo-grid">
+      <div class="tipo-btn active" onclick="selTipo('maquinaria',this)">
+        <div class="tipo-icon">⚙️</div><div class="tipo-label">Maquinaria industrial</div><div class="tipo-sub">Construcción · manufactura</div>
+      </div>
+      <div class="tipo-btn" onclick="selTipo('vehiculo',this)">
+        <div class="tipo-icon">🚛</div><div class="tipo-label">Vehículos y flotilla</div><div class="tipo-sub">Autos · camiones · tractocamiones</div>
+      </div>
+      <div class="tipo-btn" onclick="selTipo('equipo',this)">
+        <div class="tipo-icon">💻</div><div class="tipo-label">Equipo y cómputo</div><div class="tipo-sub">TI · oficina · telecomunicaciones</div>
+      </div>
+      <div class="tipo-btn" onclick="selTipo('medico',this)">
+        <div class="tipo-icon">🏥</div><div class="tipo-label">Equipo médico</div><div class="tipo-sub">Diagnóstico · laboratorio</div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="field"><label>Descripción del activo</label><input type="text" id="v-nombre" placeholder="Ej. Retroexcavadora CAT 420F · Camioneta RAM 1500 · Servidor Dell PowerEdge"></div>
+    <div class="row2">
+      <div class="field"><label>Valor nuevo / original (MXN)</label><input type="number" id="v-nuevo" placeholder="850000" oninput="calcVal()"></div>
+      <div class="field"><label>Año de fabricación</label><input type="number" id="v-anio" placeholder="2020" min="1980" max="2025" oninput="calcVal()"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Estado de conservación</label>
+        <select id="v-estado" onchange="calcVal()">
+          <option value="1.00">Excelente — como nuevo</option>
+          <option value="0.90" selected>Bueno — mantenimiento al día</option>
+          <option value="0.75">Regular — desgaste visible</option>
+          <option value="0.55">Malo — requiere reparación</option>
+          <option value="0.30">Muy deteriorado</option>
+        </select>
+      </div>
+      <div class="field"><label>Nivel de uso</label>
+        <select id="v-uso" onchange="calcVal()">
+          <option value="1.00">Bajo uso</option>
+          <option value="0.92" selected>Uso normal</option>
+          <option value="0.80">Uso intensivo</option>
+          <option value="0.65">Sobreuso / desgaste acelerado</option>
+        </select>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Marca / fabricante</label><input type="text" id="v-marca" placeholder="Caterpillar, Toyota, HP..."></div>
+      <div class="field"><label>Modelo</label><input type="text" id="v-modelo" placeholder="Ej. 420F, Hilux, Inspiron..."></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Número de serie / placas</label><input type="text" id="v-serie" placeholder="Opcional"></div>
+      <div class="field"><label>Ubicación del activo</label><input type="text" id="v-ubicacion" placeholder="Planta, almacén, oficina..."></div>
+    </div>
+
+    <div class="divider"></div>
+    <p style="font-size:10px;font-weight:600;letter-spacing:0.07em;text-transform:uppercase;color:var(--text3);margin-bottom:10px;">Resultado de valuación</p>
+
+    <div class="metrics">
+      <div class="metric"><div class="metric-lbl">Valor nuevo</div><div class="metric-val" id="r-nuevo">$0</div></div>
+      <div class="metric"><div class="metric-lbl">Edad del activo</div><div class="metric-val" id="r-edad">0 años</div></div>
+      <div class="metric"><div class="metric-lbl">Depreciación total</div><div class="metric-val" id="r-dep">0%</div></div>
+      <div class="metric"><div class="metric-lbl">Vida útil restante</div><div class="metric-val" id="r-vida">0 años</div></div>
+    </div>
+
+    <div class="dep-bar">
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-bottom:4px;"><span>Depreciación acumulada</span><span id="dep-pct-lbl">0%</span></div>
+      <div class="dep-track"><div id="dep-fill" class="dep-fill" style="width:0%;background:var(--success);"></div></div>
+    </div>
+
+    <div class="total-box">
+      <div>
+        <div class="total-lbl">Valor de mercado estimado</div>
+        <div class="total-val" id="r-total">$0</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:10px;color:var(--accent);font-weight:600;">MXN</div>
+        <div style="font-size:10px;color:var(--accent);opacity:0.7;">Sin IVA</div>
+      </div>
+    </div>
+
+    <div id="factores-lista"></div>
+    <p class="note" id="r-nota"></p>
+
+    <button class="btn-success" onclick="agregarInventario()">+ Agregar al inventario de activos</button>
+  </div>
+
+  <!-- INVENTARIO -->
+  <div id="panel-inventario" class="panel card-body">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <span style="font-size:13px;font-weight:600;color:var(--text1);">Activos registrados</span>
+      <span id="inv-count" style="font-size:11px;color:var(--text3);">0 activos</span>
+    </div>
+    <div id="inv-lista"><div class="empty">Sin activos aún. Ve al Valuador y agrega el primer activo.</div></div>
+    <div id="inv-total-wrap" style="display:none;margin-top:10px;background:var(--info-bg);border:1.5px solid var(--accent2);border-radius:var(--radius-sm);padding:12px 14px;display:flex;justify-content:space-between;">
+      <div>
+        <div style="font-size:10px;color:var(--accent);font-weight:600;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:2px;">Valor total del inventario</div>
+        <div style="font-size:20px;font-weight:700;color:var(--accent);font-family:'DM Serif Display',serif;" id="inv-total-val">$0</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:10px;color:var(--accent);font-weight:600;">MXN</div>
+        <div style="font-size:10px;color:var(--accent);opacity:0.7;">Sin IVA</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESUMEN -->
+  <div id="panel-resumen" class="panel card-body">
+    <div id="resumen-contenido"><div class="empty">Agrega activos al inventario para ver el resumen por categoría.</div></div>
+  </div>
+
+  <!-- EMPRESA -->
+  <div id="panel-empresa" class="panel card-body">
+    <p style="font-size:10px;font-weight:600;letter-spacing:0.07em;text-transform:uppercase;color:var(--text3);margin-bottom:12px;">Datos de la empresa (para el PDF)</p>
+    <div class="field"><label>Nombre de la empresa</label><input type="text" id="emp-nombre" placeholder="Empresa S.A. de C.V."></div>
+    <div class="field"><label>RFC</label><input type="text" id="emp-rfc" placeholder="ABC123456XYZ"></div>
+    <div class="field"><label>Domicilio fiscal</label><input type="text" id="emp-dom" placeholder="Calle, número, colonia, municipio, NL"></div>
+    <div class="row2">
+      <div class="field"><label>Responsable del inventario</label><input type="text" id="emp-resp" placeholder="Nombre del responsable"></div>
+      <div class="field"><label>Fecha de valuación</label><input type="text" id="emp-fecha"></div>
+    </div>
+    <div class="field"><label>Propósito de la valuación</label>
+      <select id="emp-proposito">
+        <option>Inventario de activos fijos</option>
+        <option>Seguro de activos</option>
+        <option>Venta de empresa / fusión</option>
+        <option>Financiamiento / garantía</option>
+        <option>Declaración fiscal</option>
+        <option>Due diligence</option>
+      </select>
+    </div>
+    <p class="note">Estos datos aparecerán en el encabezado del reporte PDF.</p>
+  </div>
+</div>
+
+<button class="btn-pdf" onclick="exportarPDF()">
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 2h6l4 4v8a1 1 0 01-1 1H3a1 1 0 01-1-1V3a1 1 0 011-1z" stroke="white" stroke-width="1.2" fill="none"/><path d="M10 2v4h4M5 9h6M5 11.5h4" stroke="white" stroke-width="1.2" stroke-linecap="round"/></svg>
+  Exportar reporte PDF del inventario
+</button>
+
+<div class="app-footer">
+  Valuador de Activos Empresariales · Arq. Alvaro Chapa Villarreal<br>
+  📱 WhatsApp 81 2289 4100 · Precios MXN sin IVA · NL 2025
+</div>
+
+</main>
+
+<script>
+var DESPACHO = "Arq. Alvaro Chapa Villarreal";
+var TELEFONO = "81 2289 4100";
+var CEDULA   = "Cédula Prof. 2531610";
+
+var VIDA_UTIL    = {maquinaria:15, vehiculo:10, equipo:5, medico:12};
+var RESIDUAL     = {maquinaria:0.10, vehiculo:0.08, equipo:0.05, medico:0.10};
+var TIPO_LABEL   = {maquinaria:"Maquinaria industrial", vehiculo:"Vehículos y flotilla", equipo:"Equipo y cómputo", medico:"Equipo médico"};
+var TIPO_ICON    = {maquinaria:"⚙️", vehiculo:"🚛", equipo:"💻", medico:"🏥"};
+
+var tipoActivo   = "maquinaria";
+var inventario   = [];
+
+function fmt(n){ return "$"+Math.round(n).toLocaleString("es-MX"); }
+function g(id){ return document.getElementById(id)?document.getElementById(id).value.trim():""; }
+
+// Fecha de hoy
+var hoy = new Date().toLocaleDateString("es-MX",{day:"2-digit",month:"2-digit",year:"numeric"});
+document.getElementById("emp-fecha").value = hoy;
+
+function selTipo(tipo, el){
+  tipoActivo = tipo;
+  document.querySelectorAll(".tipo-btn").forEach(function(b){b.classList.remove("active");});
+  el.classList.add("active");
+  calcVal();
+}
+
+function showTab(id, el){
+  document.querySelectorAll(".panel").forEach(function(p){p.classList.remove("active");});
+  document.querySelectorAll(".tab").forEach(function(t){t.classList.remove("active");});
+  document.getElementById("panel-"+id).classList.add("active");
+  el.classList.add("active");
+  if(id==="inventario") renderInventario();
+  if(id==="resumen") renderResumen();
+}
+
+function getValuacion(){
+  var nuevo  = parseFloat(g("v-nuevo"))||0;
+  var anio   = parseInt(g("v-anio"))||new Date().getFullYear();
+  var estado = parseFloat(document.getElementById("v-estado").value)||0.90;
+  var uso    = parseFloat(document.getElementById("v-uso").value)||0.92;
+  var edad   = Math.max(new Date().getFullYear()-anio, 0);
+  var vida   = VIDA_UTIL[tipoActivo]||10;
+  var res    = RESIDUAL[tipoActivo]||0.08;
+  var dep    = Math.min((edad/vida)*(1-res), 1-res);
+  var valBase= nuevo*(1-dep);
+  var total  = Math.round(valBase*estado*uso);
+  var vidaR  = Math.max(vida-edad, 0);
+  var depPct = Math.round(dep*100);
+  return{nuevo,anio,estado,uso,edad,vida,res,dep,depPct,total,vidaR};
+}
+
+function calcVal(){
+  var d = getValuacion();
+  var depColor = d.depPct<30?"#639922":d.depPct<60?"#EF9F27":"#E24B4A";
+
+  document.getElementById("r-nuevo").textContent = fmt(d.nuevo);
+  document.getElementById("r-edad").textContent  = d.edad+" años";
+  document.getElementById("r-dep").textContent   = d.depPct+"%";
+  document.getElementById("r-vida").textContent  = d.vidaR+" años";
+  document.getElementById("r-total").textContent = fmt(d.total);
+  document.getElementById("dep-pct-lbl").textContent = d.depPct+"%";
+  document.getElementById("dep-fill").style.width = d.depPct+"%";
+  document.getElementById("dep-fill").style.background = depColor;
+
+  var estadoLabel = document.getElementById("v-estado").options[document.getElementById("v-estado").selectedIndex].text.split("—")[0].trim();
+  var usoLabel    = document.getElementById("v-uso").options[document.getElementById("v-uso").selectedIndex].text.split("/")[0].trim();
+
+  var flist = [
+    {n:"Tipo de activo",         v:TIPO_LABEL[tipoActivo], t:"neu"},
+    {n:"Vida útil (SAT)",        v:d.vida+" años", t:"neu"},
+    {n:"Valor residual mínimo",  v:Math.round(d.res*100)+"%", t:"neu"},
+    {n:"Depreciación acumulada", v:"–"+d.depPct+"%", t:d.depPct<40?"pos":d.depPct<70?"warn":"neg"},
+    {n:"Estado de conservación", v:estadoLabel+" (×"+d.estado.toFixed(2)+")", t:d.estado>=0.90?"pos":d.estado>=0.70?"warn":"neg"},
+    {n:"Factor de uso",          v:usoLabel+" (×"+d.uso.toFixed(2)+")", t:d.uso>=0.90?"pos":d.uso>=0.75?"warn":"neg"},
+  ];
+  document.getElementById("factores-lista").innerHTML = flist.map(function(f){
+    return'<div class="factor-row"><span class="factor-lbl">'+f.n+'</span><span class="badge badge-'+f.t+'">'+f.v+'</span></div>';
+  }).join("");
+
+  var nota = "Valuación paramétrica de "+TIPO_LABEL[tipoActivo]+". ";
+  nota += "Método: línea recta con valor residual del "+Math.round(d.res*100)+"%, ajustado por estado y uso. ";
+  if(d.vidaR<=0) nota += "El activo ha superado su vida útil estimada ("+d.vida+" años). ";
+  else nota += "Vida útil restante estimada: "+d.vidaR+" años. ";
+  nota += "Precios MXN sin IVA. No sustituye avalúo formal ante notario o institución financiera.";
+  document.getElementById("r-nota").textContent = nota;
+}
+
+function agregarInventario(){
+  var d = getValuacion();
+  if(!d.nuevo){alert("Ingresa el valor nuevo del activo.");return;}
+  var nombre = g("v-nombre")||"Activo sin nombre";
+  inventario.push({
+    id:Date.now(), nombre:nombre, tipo:tipoActivo,
+    marca:g("v-marca"), modelo:g("v-modelo"), serie:g("v-serie"),
+    ubicacion:g("v-ubicacion"), nuevo:d.nuevo, anio:d.anio,
+    estado:d.estado, uso:d.uso, edad:d.edad, dep:d.depPct,
+    vidaR:d.vidaR, total:d.total
+  });
+  document.getElementById("v-nombre").value="";
+  document.getElementById("v-nuevo").value="";
+  document.getElementById("v-marca").value="";
+  document.getElementById("v-modelo").value="";
+  document.getElementById("v-serie").value="";
+  document.getElementById("v-ubicacion").value="";
+  showTab("inventario",document.querySelectorAll(".tab")[1]);
+}
+
+function renderInventario(){
+  var lista = document.getElementById("inv-lista");
+  var wrap  = document.getElementById("inv-total-wrap");
+  document.getElementById("inv-count").textContent = inventario.length+" activo"+(inventario.length!==1?"s":"");
+  if(!inventario.length){
+    lista.innerHTML='<div class="empty">Sin activos. Ve al Valuador y agrega el primer activo.</div>';
+    wrap.style.display="none"; return;
+  }
+  var total = inventario.reduce(function(s,a){return s+a.total;},0);
+  lista.innerHTML = inventario.map(function(a){
+    return'<div class="inv-item">'+
+      '<div><div class="inv-nombre">'+TIPO_ICON[a.tipo]+' '+a.nombre+'</div>'+
+      '<div class="inv-sub">'+(a.marca||TIPO_LABEL[a.tipo])+(a.modelo?" · "+a.modelo:"")+" · "+a.anio+'</div></div>'+
+      '<div style="display:flex;align-items:center;">'+
+      '<div><div class="inv-val">'+fmt(a.total)+'</div><div class="inv-dep">–'+a.dep+'% dep.</div></div>'+
+      '<div class="inv-del" onclick="eliminarActivo('+a.id+')">✕</div></div></div>';
+  }).join("");
+  document.getElementById("inv-total-val").textContent = fmt(total);
+  wrap.style.display="flex";
+}
+
+function eliminarActivo(id){
+  inventario = inventario.filter(function(a){return a.id!==id;});
+  renderInventario();
+}
+
+function renderResumen(){
+  var el = document.getElementById("resumen-contenido");
+  if(!inventario.length){el.innerHTML='<div class="empty">Sin activos registrados.</div>';return;}
+  var cats={};
+  inventario.forEach(function(a){
+    if(!cats[a.tipo])cats[a.tipo]={count:0,total:0,nuevo:0};
+    cats[a.tipo].count++;cats[a.tipo].total+=a.total;cats[a.tipo].nuevo+=a.nuevo;
+  });
+  var totalG = inventario.reduce(function(s,a){return s+a.total;},0);
+  var totalN = inventario.reduce(function(s,a){return s+a.nuevo;},0);
+  var depG   = Math.round((1-totalG/totalN)*100);
+
+  el.innerHTML = '<div class="metrics" style="margin-bottom:14px;">'+
+    '<div class="metric"><div class="metric-lbl">Total activos</div><div class="metric-val">'+inventario.length+'</div></div>'+
+    '<div class="metric"><div class="metric-lbl">Dep. promedio</div><div class="metric-val">'+depG+'%</div></div>'+
+    '<div class="metric"><div class="metric-lbl">Valor original</div><div class="metric-val" style="font-size:14px;">'+fmt(totalN)+'</div></div>'+
+    '<div class="metric"><div class="metric-lbl">Valor actual</div><div class="metric-val" style="font-size:14px;color:var(--accent2);">'+fmt(totalG)+'</div></div>'+
+    '</div>'+
+    '<p style="font-size:10px;font-weight:600;letter-spacing:0.07em;text-transform:uppercase;color:var(--text3);margin-bottom:8px;">Por categoría</p>'+
+    Object.keys(cats).map(function(k){
+      var c=cats[k];
+      var depC=Math.round((1-c.total/c.nuevo)*100);
+      return'<div class="resumen-row"><div>'+
+        '<div class="resumen-cat">'+TIPO_ICON[k]+' '+TIPO_LABEL[k]+'</div>'+
+        '<div class="resumen-sub">'+c.count+' activo'+(c.count>1?'s':'')+' · Dep. prom. '+depC+'%</div></div>'+
+        '<div style="text-align:right;"><div style="font-size:13px;font-weight:600;color:var(--accent2);">'+fmt(c.total)+'</div>'+
+        '<div style="font-size:10px;color:var(--text3);">de '+fmt(c.nuevo)+' original</div></div></div>';
+    }).join("")+
+    '<div class="resumen-row" style="border-top:2px solid var(--border2);margin-top:4px;padding-top:10px;">'+
+    '<span style="font-weight:600;">Total inventario</span><span style="font-weight:600;color:var(--success);">'+fmt(totalG)+'</span></div>';
+}
+
+function exportarPDF(){
+  if(!inventario.length){alert("Agrega al menos un activo al inventario antes de exportar.");return;}
+  var empresa  = g("emp-nombre")||"Empresa no especificada";
+  var rfc      = g("emp-rfc");
+  var domEmp   = g("emp-dom");
+  var resp     = g("emp-resp");
+  var fechaVal = g("emp-fecha")||hoy;
+  var proposito= document.getElementById("emp-proposito").value;
+  var fecha    = new Date().toLocaleDateString("es-MX",{year:"numeric",month:"long",day:"numeric"});
+
+  var {jsPDF}=window.jspdf;
+  var doc=new jsPDF({unit:"mm",format:"a4"});
+  var W=210,mg=18,cw=W-mg*2;
+
+  // ENCABEZADO
+  doc.setFillColor(31,56,100); doc.rect(0,0,W,34,"F");
+  doc.setTextColor(255,255,255); doc.setFontSize(16); doc.setFont("helvetica","bold");
+  doc.text("Reporte de Valuación de Activos",mg,13);
+  doc.setFontSize(10); doc.setFont("helvetica","normal");
+  doc.text(DESPACHO+" · "+CEDULA,mg,20);
+  doc.text("WhatsApp: "+TELEFONO,mg,26);
+  doc.text("Fecha: "+fecha,W-mg,20,{align:"right"});
+  doc.text("Folio: VAL-"+Date.now().toString().slice(-6),W-mg,26,{align:"right"});
+
+  var y=42;
+  // DATOS DE LA EMPRESA
+  doc.setFillColor(245,248,252); doc.roundedRect(mg,y,cw,24,3,3,"F");
+  doc.setTextColor(31,56,100); doc.setFontSize(9); doc.setFont("helvetica","bold");
+  doc.text("EMPRESA VALUADA",mg+5,y+7);
+  doc.setFontSize(8); doc.setFont("helvetica","normal"); doc.setTextColor(50,50,50);
+  doc.text(empresa+(rfc?" · RFC: "+rfc:""),mg+5,y+13);
+  doc.text((domEmp||"Domicilio no especificado"),mg+5,y+18);
+  doc.setTextColor(80,80,80);
+  doc.text("Propósito: "+proposito,mg+5,y+23);
+  doc.text("Responsable: "+(resp||"No especificado")+"   Fecha de valuación: "+fechaVal,W-mg-4,y+23,{align:"right"});
+
+  y+=30;
+  // TOTALES
+  var totalG=inventario.reduce(function(s,a){return s+a.total;},0);
+  var totalN=inventario.reduce(function(s,a){return s+a.nuevo;},0);
+  var depG=Math.round((1-totalG/totalN)*100);
+
+  doc.setFillColor(31,56,100); doc.rect(mg,y,cw,7,"F");
+  doc.setTextColor(255,255,255); doc.setFontSize(8); doc.setFont("helvetica","bold");
+  doc.text("Resumen ejecutivo",mg+3,y+5); y+=7;
+  var tots=[
+    ["Total de activos valuados",inventario.length+" activos",true],
+    ["Valor original / nuevo total",fmt(totalN),false],
+    ["Depreciación promedio del portafolio",depG+"%",true],
+    ["Valor de mercado total estimado",fmt(totalG),false],
+  ];
+  tots.forEach(function(r,i){
+    doc.setFillColor(i%2===0?248:255,i%2===0?250:255,255);
+    doc.rect(mg,y,cw,7,"F"); doc.setTextColor(50,50,50); doc.setFontSize(8); doc.setFont("helvetica","normal");
+    doc.text(r[0],mg+3,y+5); doc.text(r[1],W-mg-3,y+5,{align:"right"});
+    y+=7;
+  });
+  y+=6;
+
+  // DETALLE POR ACTIVO
+  doc.setFontSize(9); doc.setFont("helvetica","bold"); doc.setTextColor(31,56,100);
+  doc.text("Detalle de activos",mg,y); y+=6;
+
+  doc.setFillColor(31,56,100); doc.rect(mg,y,cw,6,"F");
+  doc.setTextColor(255,255,255); doc.setFontSize(7.5); doc.setFont("helvetica","bold");
+  doc.text("Descripción",mg+3,y+4.5);
+  doc.text("Tipo",mg+80,y+4.5);
+  doc.text("Año",mg+110,y+4.5);
+  doc.text("Dep.",mg+125,y+4.5);
+  doc.text("V. Original",mg+137,y+4.5);
+  doc.text("V. Actual",W-mg-3,y+4.5,{align:"right"});
+  y+=6;
+
+  inventario.forEach(function(a,i){
+    if(y>270){
+      doc.addPage();y=20;
+      doc.setFillColor(31,56,100); doc.rect(mg,y,cw,6,"F");
+      doc.setTextColor(255,255,255); doc.setFontSize(7.5); doc.setFont("helvetica","bold");
+      doc.text("Descripción",mg+3,y+4.5);doc.text("Tipo",mg+80,y+4.5);doc.text("Año",mg+110,y+4.5);
+      doc.text("Dep.",mg+125,y+4.5);doc.text("V. Original",mg+137,y+4.5);doc.text("V. Actual",W-mg-3,y+4.5,{align:"right"});
+      y+=6;
+    }
+    doc.setFillColor(i%2===0?248:255,i%2===0?250:255,255);
+    doc.rect(mg,y,cw,7,"F");
+    doc.setTextColor(30,30,30); doc.setFontSize(7.5); doc.setFont("helvetica","normal");
+    var nameStr = a.nombre+(a.marca?" ("+a.marca+(a.modelo?" "+a.modelo:"")+")" :"");
+    doc.text(doc.splitTextToSize(nameStr,74)[0],mg+3,y+4.5);
+    doc.text(TIPO_LABEL[a.tipo].split(" ")[0],mg+80,y+4.5);
+    doc.text(String(a.anio),mg+110,y+4.5);
+    doc.setTextColor(a.dep>60?163:a.dep>30?133:42,a.dep>60?45:a.dep>30?56:122,a.dep>60?45:a.dep>30?11:75);
+    doc.text("–"+a.dep+"%",mg+125,y+4.5);
+    doc.setTextColor(50,50,50);
+    doc.text(fmt(a.nuevo),mg+137,y+4.5);
+    doc.setFont("helvetica","bold"); doc.setTextColor(31,56,100);
+    doc.text(fmt(a.total),W-mg-3,y+4.5,{align:"right"});
+    y+=7;
+  });
+
+  // TOTAL FINAL
+  doc.setFillColor(238,243,251); doc.rect(mg,y,cw,8,"F");
+  doc.setTextColor(31,56,100); doc.setFontSize(9); doc.setFont("helvetica","bold");
+  doc.text("VALOR TOTAL DEL INVENTARIO",mg+3,y+5.5);
+  doc.setFontSize(11); doc.text(fmt(totalG),W-mg-3,y+5.5,{align:"right"});
+  y+=14;
+
+  // POR CATEGORIA
+  if(y<250){
+    var cats={};
+    inventario.forEach(function(a){
+      if(!cats[a.tipo])cats[a.tipo]={count:0,total:0,nuevo:0};
+      cats[a.tipo].count++;cats[a.tipo].total+=a.total;cats[a.tipo].nuevo+=a.nuevo;
+    });
+    doc.setFontSize(9); doc.setFont("helvetica","bold"); doc.setTextColor(31,56,100);
+    doc.text("Resumen por categoría",mg,y); y+=6;
+    Object.keys(cats).forEach(function(k,i){
+      var c=cats[k];
+      var dc=Math.round((1-c.total/c.nuevo)*100);
+      doc.setFillColor(i%2===0?248:255,i%2===0?250:255,255);
+      doc.rect(mg,y,cw,7,"F");
+      doc.setTextColor(50,50,50); doc.setFontSize(8); doc.setFont("helvetica","normal");
+      doc.text(TIPO_LABEL[k]+" ("+c.count+" activos, dep. prom. "+dc+"%)",mg+3,y+5);
+      doc.setFont("helvetica","bold"); doc.setTextColor(31,56,100);
+      doc.text(fmt(c.total),W-mg-3,y+5,{align:"right"});
+      y+=7;
+    });
+    y+=6;
+  }
+
+  // NOTA LEGAL
+  doc.setFontSize(7.5); doc.setTextColor(140,140,140); doc.setFont("helvetica","italic");
+  var nota="Valuación paramétrica elaborada por "+DESPACHO+" · "+CEDULA+" · WhatsApp "+TELEFONO+". "+
+    "Método: depreciación en línea recta con valor residual según vidas útiles del SAT (Art. 34 LISR). "+
+    "Los valores son estimados orientativos. No sustituye avalúo formal ante notario, institución financiera o autoridad fiscal. "+
+    "Precios en pesos mexicanos (MXN) sin IVA.";
+  var notaLines=doc.splitTextToSize(nota,cw);
+  if(y+notaLines.length*4>280){doc.addPage();y=20;}
+  doc.text(notaLines,mg,y);
+
+  // PIE
+  doc.setDrawColor(200,200,200); doc.line(mg,285,W-mg,285);
+  doc.setFontSize(7.5); doc.setTextColor(160,160,160); doc.setFont("helvetica","normal");
+  doc.text(DESPACHO+" · Valuador de Activos NL 2025",mg,289);
+  doc.text("Página 1",W-mg,289,{align:"right"});
+
+  doc.save("Reporte_Activos_"+empresa.split(" ")[0]+"_"+new Date().toISOString().slice(0,10)+".pdf");
+}
+
+calcVal();
+</script>
+</body>
+</html>
